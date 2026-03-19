@@ -18,6 +18,8 @@ import numpy as np
 import streamlit as st
 from streamlit_option_menu import option_menu
 
+import db
+
 # ──────────────────────────────────────────────────────────────
 # Page configuration
 # ──────────────────────────────────────────────────────────────
@@ -776,13 +778,19 @@ def load_models() -> tuple[dict, list, object | None]:
 # ──────────────────────────────────────────────────────────────
 
 def init_session_state() -> None:
-    """Create default session-state keys."""
+    """Create default session-state keys and load history from database."""
     if "prediction_history" not in st.session_state:
-        st.session_state.prediction_history = []
+        # Try to load from database first
+        if db.is_connected():
+            st.session_state.prediction_history = db.get_all_predictions()
+        else:
+            st.session_state.prediction_history = []
     if "patient_registry" not in st.session_state:
         st.session_state.patient_registry = {}   # name -> PAT-XXX
     if "patient_counter" not in st.session_state:
         st.session_state.patient_counter = 0
+    if "db_connected" not in st.session_state:
+        st.session_state.db_connected = db.is_connected()
 
 
 def render_patient_input(page_key: str) -> str:
@@ -805,7 +813,14 @@ def render_patient_input(page_key: str) -> str:
 
 
 def get_patient_id(name: str) -> str:
-    """Return existing patient ID or create a new one."""
+    """Return existing patient ID or create a new one (DB-backed if connected)."""
+    # Try database first
+    if db.is_connected():
+        pid = db.get_or_create_patient(name)
+        if pid:
+            return pid
+
+    # Fallback to session state
     key = name.strip().lower()
     if key not in st.session_state.patient_registry:
         st.session_state.patient_counter += 1
@@ -854,19 +869,32 @@ def safe_predict(model, features: list[float], disease_name: str, scaler=None):
 
 
 def add_to_history(patient_name: str, disease: str, prediction: int, probability, values: dict) -> None:
-    """Insert a prediction record at the start of session history."""
+    """Insert a prediction record — saves to both session state and database."""
     patient_id = get_patient_id(patient_name)
-    st.session_state.prediction_history.insert(
-        0,
-        {
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "patient_id": patient_id,
-            "patient_name": patient_name,
-            "disease": disease,
-            "prediction": "Positive" if prediction == 1 else "Negative",
-            "probability": f"{(probability * 100):.2f}%" if probability is not None else "N/A",
-            "inputs": str(values),
-        },
+    pred_str = "Positive" if prediction == 1 else "Negative"
+    prob_str = f"{(probability * 100):.2f}%" if probability is not None else "N/A"
+
+    record = {
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "patient_id": patient_id,
+        "patient_name": patient_name,
+        "disease": disease,
+        "prediction": pred_str,
+        "probability": prob_str,
+        "inputs": str(values),
+    }
+
+    # Save to session state
+    st.session_state.prediction_history.insert(0, record)
+
+    # Save to database
+    db.save_prediction(
+        patient_id=patient_id,
+        patient_name=patient_name,
+        disease=disease,
+        prediction=pred_str,
+        probability=prob_str,
+        inputs=values,
     )
 
 
@@ -1285,7 +1313,20 @@ def render_history() -> None:
     """Render prediction history page with patient-grouped cards."""
     st.title("📋 Prediction History")
 
-    history_rows = st.session_state.prediction_history
+    # Show DB connection status
+    if db.is_connected():
+        st.caption("🟢 Connected to database — history is saved permanently")
+    else:
+        st.caption("🟡 No database — history is session-only (resets on app restart)")
+
+    # Load from database if connected, else use session state
+    if db.is_connected():
+        history_rows = db.get_all_predictions()
+        # Also update session state cache
+        st.session_state.prediction_history = history_rows
+    else:
+        history_rows = st.session_state.prediction_history
+
     if not history_rows:
         st.info("No predictions yet. Run any disease screening to build history.")
         return
@@ -1297,10 +1338,13 @@ def render_history() -> None:
     filter_options = ["All Patients"] + patient_names
     selected_filter = st.selectbox("Filter by patient", options=filter_options, index=0)
 
-    filtered_rows = (
-        history_rows if selected_filter == "All Patients"
-        else [row for row in history_rows if row.get("patient_name") == selected_filter]
-    )
+    if selected_filter != "All Patients" and db.is_connected():
+        filtered_rows = db.get_predictions_by_patient(selected_filter)
+    else:
+        filtered_rows = (
+            history_rows if selected_filter == "All Patients"
+            else [row for row in history_rows if row.get("patient_name") == selected_filter]
+        )
 
     if not filtered_rows:
         st.info("No records for the selected patient.")
@@ -1353,6 +1397,9 @@ def render_history() -> None:
             if selected_filter == "All Patients":
                 st.warning("Select a specific patient first.")
             else:
+                # Delete from database
+                db.delete_patient_predictions(selected_filter)
+                # Delete from session state
                 st.session_state.prediction_history = [
                     row for row in st.session_state.prediction_history
                     if row.get("patient_name", "").strip() != selected_filter.strip()
@@ -1360,6 +1407,9 @@ def render_history() -> None:
                 st.rerun()
     with col2:
         if st.button("🗑️ Clear Entire History", key="btn_clear_all"):
+            # Delete from database
+            db.delete_all_predictions()
+            # Delete from session state
             st.session_state.prediction_history = []
             st.session_state.patient_registry = {}
             st.session_state.patient_counter = 0
