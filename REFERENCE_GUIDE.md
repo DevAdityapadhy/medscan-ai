@@ -32,7 +32,9 @@ All fields are numeric (no coded categories):
 
 ## ❤️ Heart Disease
 
-**Target:** `target` → **0 = No Heart Disease**, **1 = Heart Disease**
+**Target:** `target` → **0 = Heart Disease**, **1 = No Heart Disease** in the CSV.
+This is reversed from the original UCI data, so `retrain_models.py` flips it.
+**The model and the app output 1 = Heart Disease.**
 
 ### Coded (Categorical) Fields
 
@@ -40,23 +42,23 @@ All fields are numeric (no coded categories):
 |---|---|---|
 | **sex** | 0 | Female |
 | | 1 | Male |
-| **cp** (chest pain) | 0 | Typical chest tightness during activity |
+| **cp** (chest pain) | 0 | No chest pain at all |
 | | 1 | Unusual chest discomfort (not classic) |
 | | 2 | Sharp pain, usually not heart-related |
-| | 3 | No chest pain at all |
+| | 3 | Typical chest tightness during activity |
 | **fbs** (fasting blood sugar) | 0 | Normal (120 mg/dl or below) |
 | | 1 | Higher than normal (above 120 mg/dl) |
-| **restecg** (resting ECG) | 0 | Normal |
-| | 1 | Minor irregularity (ST-T wave change) |
-| | 2 | Signs of thickened heart wall |
+| **restecg** (resting ECG) | 0 | Signs of thickened heart wall |
+| | 1 | Normal |
+| | 2 | Minor irregularity (ST-T wave change) |
 | **exang** (exercise angina) | 0 | No — no chest pain during exercise |
 | | 1 | Yes — chest pain during exercise |
-| **slope** (ST slope) | 0 | Going up (normal) |
+| **slope** (ST slope) | 0 | Going down (higher concern) |
 | | 1 | Flat (possible concern) |
-| | 2 | Going down (higher concern) |
+| | 2 | Going up (normal) |
 | **thal** (thalassemia) | 0 | Unknown / not tested |
-| | 1 | Normal blood flow |
-| | 2 | Fixed reduced blood flow |
+| | 1 | Fixed reduced blood flow |
+| | 2 | Normal blood flow |
 | | 3 | Reversible reduced blood flow |
 
 ### Numeric Fields
@@ -68,14 +70,14 @@ All fields are numeric (no coded categories):
 | chol | Cholesterol | mg/dl |
 | thalach | Max heart rate achieved | bpm |
 | oldpeak | ST depression during exercise | mm |
-| ca | Number of major vessels colored by fluoroscopy | 0–3 |
+| ca | Number of major vessels colored by fluoroscopy (4 in the CSV means missing) | 0–3 |
 
 ### Test Cases
 
 | Case | age | sex | cp | trestbps | chol | fbs | restecg | thalach | exang | oldpeak | slope | ca | thal | Expected |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **Healthy** | 67 | 1 (M) | 0 | 160 | 286 | 0 | 0 | 108 | 1 | 1.5 | 1 | 3 | 2 | **No Disease (0)** |
-| **Heart Disease** | 63 | 1 (M) | 3 | 145 | 233 | 1 | 0 | 150 | 0 | 2.3 | 0 | 0 | 1 | **Disease (1)** |
+| **Heart Disease** | 67 | 1 (M) | 0 | 160 | 286 | 0 | 0 | 108 | 1 | 1.5 | 1 | 3 | 2 | **Disease (1)** |
+| **Healthy** | 63 | 1 (M) | 3 | 145 | 233 | 1 | 0 | 150 | 0 | 2.3 | 0 | 0 | 1 | **No Disease (0)** |
 
 ---
 
