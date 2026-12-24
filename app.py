@@ -41,11 +41,13 @@ MODEL_FILES = {
 # Heart-disease category maps with patient-friendly labels
 SEX_MAP = {"Female": 0, "Male": 1}
 
+# Codes follow notebooks/heart_disease_data.csv, which renumbers the original
+# UCI codes. See the Heart Disease section of REFERENCE_GUIDE.md.
 CHEST_PAIN_MAP = {
-    "Typical chest tightness during activity": 0,
+    "Typical chest tightness during activity": 3,
     "Unusual chest discomfort (not classic)": 1,
     "Sharp pain, usually not heart-related": 2,
-    "No chest pain at all": 3,
+    "No chest pain at all": 0,
 }
 
 FASTING_BS_MAP = {
@@ -54,9 +56,9 @@ FASTING_BS_MAP = {
 }
 
 RESTING_ECG_MAP = {
-    "Normal": 0,
-    "Minor irregularity (ST-T wave change)": 1,
-    "Signs of thickened heart wall": 2,
+    "Normal": 1,
+    "Minor irregularity (ST-T wave change)": 2,
+    "Signs of thickened heart wall": 0,
 }
 
 EXERCISE_ANGINA_MAP = {
@@ -65,15 +67,15 @@ EXERCISE_ANGINA_MAP = {
 }
 
 SLOPE_MAP = {
-    "Going up (normal)": 0,
+    "Going up (normal)": 2,
     "Flat (possible concern)": 1,
-    "Going down (higher concern)": 2,
+    "Going down (higher concern)": 0,
 }
 
 THAL_MAP = {
     "Unknown / not tested": 0,
-    "Normal blood flow": 1,
-    "Fixed reduced blood flow": 2,
+    "Normal blood flow": 2,
+    "Fixed reduced blood flow": 1,
     "Reversible reduced blood flow": 3,
 }
 
@@ -1207,7 +1209,7 @@ def render_heart(models: dict) -> None:
             )
             major_vessels = st.selectbox(
                 "Number of Major Blood Vessels Visible",
-                options=[0, 1, 2, 3, 4],
+                options=[0, 1, 2, 3],
                 format_func=lambda x: f"{x} vessel(s)",
                 help="Number of major heart blood vessels visible on a fluoroscopy scan. "
                      "0 is typical for a healthy person.",

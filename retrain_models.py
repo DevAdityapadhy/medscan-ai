@@ -63,7 +63,8 @@ print(f"  Saved → trained_model.sav\n")
 # 2. HEART DISEASE  (Logistic Regression)
 #    Columns: age, sex, cp, trestbps, chol, fbs, restecg,
 #             thalach, exang, oldpeak, slope, ca, thal, target
-#    target: 0 = No Heart Disease, 1 = Heart Disease
+#    target in the CSV: 0 = Heart Disease, 1 = No Heart Disease (reversed from
+#    the original UCI data), so it is flipped below to 1 = Heart Disease.
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 print("━" * 60)
 print("HEART DISEASE")
@@ -74,10 +75,11 @@ print(f"  Dataset shape: {df_h.shape}")
 print(f"  Columns: {list(df_h.columns)}")
 
 X_h = df_h.drop(columns="target", axis=1)
-Y_h = df_h["target"]
+Y_h = 1 - df_h["target"]  # flip so that 1 = Heart Disease
 
+# Stratify on the original column so the train/test rows stay the same as before
 X_train_h, X_test_h, Y_train_h, Y_test_h = train_test_split(
-    X_h, Y_h, test_size=0.2, stratify=Y_h, random_state=2
+    X_h, Y_h, test_size=0.2, stratify=df_h["target"], random_state=2
 )
 
 clf_h = LogisticRegression(max_iter=1000)

@@ -132,6 +132,26 @@ def safe_predict(model, features, disease_name, scaler=None):
 
 ---
 
+## Error 9: Heart Disease Predictions Were Reversed
+
+**Problem:** The heart model called healthy people high risk and sick people low risk. The app's own healthy default values gave a 98.7% likelihood of heart disease.
+
+**Root Cause:** Two issues were found by comparing `heart_disease_data.csv` with the original UCI Cleveland data:
+
+1. **Reversed target:** in this copy of the dataset, `target = 1` means **no** heart disease and `0` means heart disease. The model was trained as if it were the other way round.
+2. **Wrong input codes:** the copy also renumbers chest pain, resting ECG, ST slope and thalassemia. The form sent codes that did not match its labels, for example "No chest pain at all" was sent as the code for typical angina.
+
+Accuracy did not reveal this, because it is the same whether or not the labels are flipped.
+
+**Solution:**
+- Flipped the target in `retrain_models.py` and retrained the heart model
+- Corrected the four code maps in `app.py`, and removed the "4 vessels" option, which is the dataset's code for a missing value
+- Corrected `REFERENCE_GUIDE.md`
+
+**Result:** Test accuracy is unchanged at 80.3%, and the predictions now point the right way.
+
+---
+
 ## Summary Table
 
 | # | Error | Root Cause | Fix | Impact |
@@ -144,3 +164,4 @@ def safe_predict(model, features, disease_name, scaler=None):
 | 6 | st.rerun() crash | Deprecated API | Updated to current API | Low |
 | 7 | No error handling | Missing try/except | safe_predict() wrapper | Medium |
 | 8 | Parkinson's scaler concern | Scaler was never applied | Confirmed no issue | None |
+| 9 | Heart predictions reversed | Target and input codes differ from UCI | Flipped target, corrected codes, retrained | Critical |
